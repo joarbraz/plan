@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Planning Serveuses — Générateur 4 semaines</title>
+<style>
+:root{
+  --bg:#f4f6fb; --card:#ffffff; --ink:#1c2333; --muted:#6b7280; --line:#e5e9f2;
+  --accent:#4f6df5; --accent-2:#22c55e; --warn:#f59e0b; --bad:#ef4444;
+  --matin:#dbeafe; --matin-ink:#1d4ed8; --aprem:#fef3c7; --aprem-ink:#b45309;
+  --fermeture:#ede9fe; --fermeture-ink:#6d28d9; --repos:#f1f5f9; --repos-ink:#64748b;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(120deg,#1e2a5a,#4f6df5);color:#fff;padding:18px 28px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:20px;margin:0;font-weight:600}
+header .global-score{margin-left:auto;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);padding:8px 16px;border-radius:12px;font-weight:700;font-size:16px}
+nav{display:flex;gap:4px;background:var(--card);border-bottom:1px solid var(--line);padding:0 20px;overflow-x:auto}
+nav button{border:0;background:none;padding:14px 18px;font-size:14px;cursor:pointer;color:var(--muted);border-bottom:3px solid transparent;font-weight:600;white-space:nowrap}
+nav button.active{color:var(--accent);border-bottom-color:var(--accent)}
+main{padding:22px;max-width:1350px;margin:0 auto}
+section.tab{display:none}
+section.tab.active{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:18px;box-shadow:0 1px 3px rgba(20,30,60,.05)}
+.card h2{margin:0 0 14px;font-size:16px;font-weight:700}
+.grid-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+label{font-size:12px;font-weight:600;color:var(--muted);display:block;margin-bottom:5px}
+input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px;background:#fff;color:var(--ink)}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.btn{display:inline-block;border:0;border-radius:9px;padding:10px 18px;font-size:14px;font-weight:600;cursor:pointer;background:var(--accent);color:#fff}
+.btn:hover{filter:brightness(1.08)}
+.btn.secondary{background:#eef1f9;color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:var(--bad)}
+.btn.small{padding:5px 10px;font-size:12px;border-radius:7px}
+.row-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{border:1px solid var(--line);padding:7px 9px;text-align:center;vertical-align:middle}
+th{background:#f8fafc;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.planning td.date-h{background:#f8fafc;font-weight:600;font-size:11px;color:var(--muted)}
+.planning td.name{text-align:left;font-weight:700;white-space:nowrap;background:#fbfcfe}
+.planning td .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.cell{border-radius:7px;padding:6px 4px;font-weight:600;font-size:12px;cursor:grab;user-select:none}
+.cell.work{cursor:grab}
+.cell.matin{background:var(--matin);color:var(--matin-ink)}
+.cell.aprem{background:var(--aprem);color:var(--aprem-ink)}
+.cell.fermeture{background:var(--fermeture);color:var(--fermeture-ink)}
+.cell.repos{background:var(--repos);color:var(--repos-ink);cursor:grab}
+.cell.drag-over{outline:2px dashed var(--accent);outline-offset:-2px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin:12px 0;font-size:12px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:14px;height:14px;border-radius:4px;display:inline-block}
+.score-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:18px}
+.score-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.score-card .t{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.score-card .v{font-size:26px;font-weight:800;margin:6px 0 8px}
+.score-card .bar{height:7px;border-radius:4px;background:#eef1f9;overflow:hidden}
+.score-card .bar i{display:block;height:100%;border-radius:4px}
+.score-card.main{background:linear-gradient(120deg,#1e2a5a,#4f6df5);color:#fff;border:0}
+.score-card.main .t{color:rgba(255,255,255,.75)}
+.score-card.main .bar{background:rgba(255,255,255,.25)}
+.alerts .alert{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border-radius:10px;margin-bottom:8px;font-size:13px}
+.alert.error{background:#fef2f2;color:#991b1b;border:1px solid #fecaca}
+.alert.warning{background:#fffbeb;color:#92400e;border:1px solid #fde68a}
+.alert.info{background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe}
+.alert.ok{background:#f0fdf4;color:#166534;border:1px solid #bbf7d0}
+.staff-row td{text-align:left}
+.staff-row input[type=color]{width:42px;height:34px;padding:2px;cursor:pointer}
+.pref-grid{display:grid;grid-template-columns:repeat(7,auto);gap:4px}
+.pref-grid select{padding:4px;font-size:11px;min-width:86px}
+.excep-list{margin-top:6px;font-size:12px}
+.excep-list .tag{display:inline-flex;align-items:center;gap:6px;background:#eef1f9;border:1px solid var(--line);border-radius:20px;padding:3px 10px;margin:2px}
+.tag button{border:0;background:none;cursor:pointer;color:var(--bad);font-weight:700}
+.history-item{display:flex;align-items:center;gap:12px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;font-size:13px}
+.history-item .hs{margin-left:auto;font-weight:700;color:var(--accent-2)}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:12px 22px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:99;max-width:90%}
+#toast.show{opacity:1}
+#toast.err{background:var(--bad)}
+.modal-back{position:fixed;inset:0;background:rgba(15,23,42,.5);display:none;align-items:center;justify-content:center;z-index:50}
+.modal-back.open{display:flex}
+.modal{background:#fff;border-radius:16px;padding:22px;width:min(420px,92vw)}
+.modal h3{margin:0 0 14px;font-size:16px}
+.hint{font-size:12px;color:var(--muted);margin-top:8px}
+@media print{
+  header,nav,.row-actions,.no-print,#toast,.modal-back{display:none!important}
+  body{background:#fff}
+  section.tab{display:none!important}
+  section.tab.active{display:block!important}
+  .card{border:0;box-shadow:none;page-break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>🍽️ Planning Serveuses — Cycle de 4 semaines</h1>
+  <div class="global-score" id="globalScoreBadge">Score global : —</div>
+</header>
+
+<nav id="tabs">
+  <button data-tab="params" class="active">⚙️ Paramètres</button>
+  <button data-tab="team">👥 Serveuses</button>
+  <button data-tab="planning">📅 Planning</button>
+  <button data-tab="equity">📊 Équité & Alertes</button>
+  <button data-tab="history">🗄️ Historique</button>
+</nav>
+
+<main>
+<!-- ================= PARAMÈTRES ================= -->
+<section class="tab active" id="tab-params">
+  <div class="card">
+    <h2>Paramètres de génération</h2>
+    <div class="grid-form">
+      <div><label>Date de début (lundi conseillé)</label><input type="date" id="startDate"></div>
+      <div><label>Ouverture</label><input type="time" id="openTime" value="10:00"></div>
+      <div><label>Fermeture</label><input type="time" id="closeTime" value="02:00"></div>
+      <div><label>Durée du service (h)</label><input type="number" id="shiftH" min="4" max="12" value="8"></div>
+      <div><label>Repos minimal entre 2 services (h)</label><input type="number" id="minRest" min="8" max="16" value="10"></div>
+    </div>
+    <p class="hint">L'établissement est ouvert 7j/7 de l'ouverture à la fermeture. Chaque serveuse travaille 5 jours / 7 (8h, sans coupure) avec 2 jours de repos hebdomadaires. Nombre de serveuses : gérez-le dans l'onglet « Serveuses » (4 à 5, extensible).</p>
+    <div class="row-actions">
+      <button class="btn" id="btnGenerate">⚡ Générer le planning (4 semaines)</button>
+      <button class="btn secondary" id="btnExportCsv">Export CSV</button>
+      <button class="btn secondary" id="btnExportXls">Export Excel</button>
+      <button class="btn secondary" id="btnExportPdf">Export PDF</button>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ÉQUIPE ================= -->
+<section class="tab" id="tab-team">
+  <div class="card">
+    <h2>Équipe <span id="staffCount" style="color:var(--accent)"></span></h2>
+    <div style="overflow-x:auto">
+    <table id="staffTable">
+      <thead><tr>
+        <th>Active</th><th>Nom</th><th>Couleur</th>
+        <th colspan="7">Souhaits de repos (priorité forte / moyenne / faible) & jours interdits</th>
+        <th>Indispos. / dispo exceptionnelle</th><th></th>
+      </tr></thead>
+      <tbody id="staffBody"></tbody>
+    </table>
+    </div>
+    <div class="row-actions">
+      <button class="btn secondary" id="btnAddStaff">+ Ajouter une serveuse</button>
+    </div>
+    <p class="hint">Par jour : <b>Repos fort/moyen/faible</b> = souhait de repos priorisé · <b>Interdit</b> = ne doit pas travailler ce jour. Disponibilité exceptionnelle : ajoutez une date en mode « Repos forcé » ou « Disponible ».</p>
+  </div>
+</section>
+
+<!-- ================= PLANNING ================= -->
+<section class="tab" id="tab-planning">
+  <div class="score-cards" id="scoreCards"></div>
+  <div class="card">
+    <h2>Planning — 4 semaines</h2>
+    <div class="legend">
+      <span><i style="background:var(--matin)"></i> Matin</span>
+      <span><i style="background:var(--aprem)"></i> Après-midi</span>
+      <span><i style="background:var(--fermeture)"></i> Fermeture</span>
+      <span><i style="background:var(--repos)"></i> Repos</span>
+      <span style="margin-left:auto">Glissez-déposez un service sur un autre pour <b>échanger deux serveuses</b> · cliquez sur une case pour l'éditer</span>
+    </div>
+    <div style="overflow-x:auto" id="planningWrap"></div>
+  </div>
+</section>
+
+<!-- ================= ÉQUITÉ & ALERTES ================= -->
+<section class="tab" id="tab-equity">
+  <div class="card">
+    <h2>Tableau d'équité</h2>
+    <div style="overflow-x:auto" id="equityWrap"></div>
+  </div>
+  <div class="card">
+    <h2>Alertes & contrôles</h2>
+    <div class="alerts" id="alertsWrap"></div>
+  </div>
+</section>
+
+<!-- ================= HISTORIQUE ================= -->
+<section class="tab" id="tab-history">
+  <div class="card">
+    <h2>Historique des plannings</h2>
+    <p class="hint">Les plannings générés sont conservés localement afin de maintenir l'équité sur plusieurs mois (les compteurs de fermetures / week-ends repartent du planning rechargé).</p>
+    <div id="historyWrap"></div>
+  </div>
+</section>
+</main>
+
+<div class="modal-back" id="modalBack">
+  <div class="modal">
+    <h3 id="modalTitle">Modifier</h3>
+    <div id="modalBody"></div>
+    <div class="row-actions">
+      <button class="btn" id="modalSave">Appliquer</button>
+      <button class="btn secondary" id="modalCancel">Annuler</button>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   Noyau de planification (pur, testable hors navigateur)
+   ============================================================ */
+const DAY_NAMES = ["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"];
+const PRIORITY_W = {3:1.0, 2:0.6, 1:0.3}; // poids fort/moyen/faible
+
+function pad2(n){return String(n).padStart(2,"0");}
+function tmin(t){const [h,m]=t.split(":").map(Number);return h*60+m;}
+function fmtMin(min){min=((min%1440)+1440)%1440;return pad2(Math.floor(min/60))+":"+pad2(min%60);}
+function addDaysISO(iso,n){const d=new Date(iso+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);}
+function dowMon(iso){const d=new Date(iso+"T00:00:00Z");return (d.getUTCDay()+6)%7;}
+function nextMondayISO(iso){let d=iso;while(dowMon(d)!==0)d=addDaysISO(d,1);return d;}
+function weekKey(iso, startISO){return Math.floor((Math.round((new Date(iso+"T00:00:00Z")-new Date(startISO+"T00:00:00Z"))/86400000))/7);}
+
+function defaultStaff(){
+  const base=[
+    {name:"Sophie", color:"#4f6df5"},
+    {name:"Marie",  color:"#22c55e"},
+    {name:"Léa",    color:"#f59e0b"},
+    {name:"Inès",   color:"#ec4899"},
+    {name:"Camille",color:"#8b5cf6"},
+  ];
+  return base.map((b,i)=>({
+    id:"s"+(i+1), name:b.name, color:b.color, active:i<4,
+    prefs:{0:"-",1:"-",2:"-",3:"-",4:"-",5:"-",6:"-"},
+    exceptions:[]
+  }));
+}
+
+function buildDayList(startISO, weeks){
+  const days=[];
+  for(let i=0;i<weeks*7;i++){
+    const iso=addDaysISO(startISO,i);
+    days.push({idx:i, iso, week:Math.floor(i/7), dow:dowMon(iso)});
+  }
+  return days;
+}
+
+function computeTargets(nStaff, openMin, closeMin, shiftH){
+  const span=((closeMin-openMin)+1440)%1440;
+  const perWeekShifts=nStaff*5;
+  const extras=Math.max(0, perWeekShifts-7*2);
+  const order=[4,5,6,3,2,0,1]; // Ven, Sam, Dim, Jeu, Mer, Lun, Mar (jours chargés d'abord)
+  const targets={0:2,1:2,2:2,3:2,4:2,5:2,6:2};
+  let e=extras;
+  while(e>0){
+    let progressed=false;
+    for(const d of order){
+      if(e<=0)break;
+      if(targets[d]<Math.max(2,nStaff-1)){targets[d]++;e--;progressed=true;}
+    }
+    if(!progressed)break;
+  }
+  return {targets, span};
+}
+
+function computeSlots(k, openMin, span, shiftH){
+  if(k<=0)return[];
+  if(k===1)return[openMin];
+  const latest=openMin+span-shiftH*60;
+  const slots=[];
+  for(let i=0;i<k;i++){
+    let s=openMin+(latest-openMin)*i/(k-1);
+    s=(i===0||i===k-1)?Math.round(s):Math.round(s/30)*30;
+    slots.push(s);
+  }
+  slots[k-1]=latest;
+  for(let i=1;i<k;i++) if(slots[i]<=slots[i-1]) slots[i]=slots[i-1]+30;
+  return slots;
+}
+
+function coversFullDay(shifts, openMin, span){
+  if(!shifts.length)return false;
+  const sorted=[...shifts].sort((a,b)=>a.start-b.start);
+  if(sorted[0].start>openMin)return false;
+  let cur=openMin;
+  for(const s of sorted){
+    if(s.start>cur)return false;
+    cur=Math.max(cur,s.end);
+  }
+  return cur>=openMin+span-1;
+}
+
+/* ---- Génération ---- */
+function generateSchedule(cfg, staffList, prevStats){
+  const active=staffList.filter(s=>s.active);
+  const n=active.length;
+  if(n<2)return{error:"Il faut au moins 2 serveuses actives."};
+  const openMin=tmin(cfg.open), closeMin=tmin(cfg.close), shiftH=cfg.shiftH, minRest=cfg.minRest*60;
+  const days=buildDayList(cfg.startDate, cfg.weeks);
+  const {targets, span}=computeTargets(n, openMin, closeMin, shiftH);
+  const latestStart=openMin+span-shiftH*60;
+
+  const byId={}; active.forEach(s=>byId[s.id]=s);
+  const cell={}; // cell[dateISO][id] = null (non assigné) | {work, start}
+  days.forEach(d=>cell[d.iso]={});
+  active.forEach(s=>days.forEach(d=>cell[d.iso][s.id]=null));
+
+  const restCount={}; active.forEach(s=>restCount[s.id]=[0,0,0,0]);
+  const restSat={}; const restSun={}; active.forEach(s=>{restSat[s.id]=0;restSun[s.id]=0;});
+  const closures=prevStats? {...(prevStats.closures||{})} : {};
+  active.forEach(s=>{if(closures[s.id]==null)closures[s.id]=0;});
+
+  // ---- 1. Repos : forçages puis préférences puis remplissage ----
+  const capUsed={}; days.forEach(d=>capUsed[d.idx]=0);
+  const restCap=(d)=>n-targets[d.dow];
+
+  function setRest(day,id){
+    cell[day.iso][id]={work:false,start:0};
+    restCount[id][day.week]++;
+    capUsed[day.idx]++;
+    if(day.dow===5)restSat[id]++;
+    if(day.dow===6)restSun[id]++;
+  }
+  function unsetRest(day,id){
+    cell[day.iso][id]=null;
+    restCount[id][day.week]--;
+    capUsed[day.idx]--;
+    if(day.dow===5)restSat[id]--;
+    if(day.dow===6)restSun[id]--;
+  }
+
+  // forçages : jours interdits + exceptions "repos forcé"
+  for(const s of active){
+    for(const d of days){
+      const forbidden=s.prefs[d.dow]==="X";
+      const forcedOff=(s.exceptions||[]).some(e=>e.date===d.iso&&e.mode==="off");
+      if((forbidden||forcedOff)&&cell[d.iso][s.id]===null){
+        if(capUsed[d.idx]<restCap(d)||restCount[s.id][d.week]<2) setRest(d,s.id);
+      }
+    }
+    // exceptions "disponible" : ne pas reposer ce jour (retire un repos posé si possible)
+    for(const ex of (s.exceptions||[])){
+      if(ex.mode==="avail"){
+        const day=days.find(d=>d.iso===ex.date);
+        if(day&&cell[day.iso][s.id]!==null&&!cell[day.iso][s.id].work&&restCount[s.id][day.week]>0){
+          const other=days.filter(x=>x.week===day.week&&cell[x.iso][s.id]===null&&x.idx!==day.idx&&capUsed[x.idx]<restCap(x)&&s.prefs[x.dow]!=="X"&&!(s.exceptions||[]).some(e=>e.date===x.iso&&e.mode==="off"));
+          if(other.length){
+            cell[day.iso][s.id]={work:true,start:0};
+            restCount[s.id][day.week]--;capUsed[day.idx]--;
+            if(day.dow===5)restSat[s.id]--;if(day.dow===6)restSun[s.id]--;
+            setRest(other[0],s.id);
+          }
+        }
+      }
+    }
+  }
+
+  // préférences de repos, triées par priorité
+  const prefReq=[];
+  for(const s of active){
+    for(let dow=0;dow<7;dow++){
+      const p=s.prefs[dow];
+      if(p==="F"||p==="M"||p==="W") prefReq.push({id:s.id,dow,prio:p==="F"?3:p==="M"?2:1});
+    }
+  }
+  prefReq.sort((a,b)=>b.prio-a.prio);
+  for(const req of prefReq){
+    const s=byId[req.id];
+    for(const d of days.filter(x=>x.dow===req.dow)){
+      if(restCount[s.id][d.week]>=2)continue;
+      if(cell[d.iso][s.id]!==null)continue;
+      if(capUsed[d.idx]>=restCap(d))continue;
+      if(s.prefs[d.dow]==="X")continue;
+      setRest(d,s.id);
+    }
+  }
+
+  // remplissage : 2 repos / semaine. Les rares créneaux de repos sam/dim sont attribués
+  // en priorité aux serveuses qui en ont le moins, puis les jours de semaine complètent.
+  for(let w=0;w<cfg.weeks;w++){
+    for(const dow of [5,6]){
+      const day=days.find(d=>d.week===w&&d.dow===dow);
+      if(!day)continue;
+      let slots=restCap(day)-capUsed[day.idx];
+      let g2=0;
+      while(slots>0&&g2++<20){
+        const cnt=dow===5?restSat:restSun;
+        const cands=active.filter(s=>restCount[s.id][w]<2&&cell[day.iso][s.id]===null&&s.prefs[dow]!=="X"&&!(s.exceptions||[]).some(e=>e.date===day.iso&&e.mode==="off"));
+        if(!cands.length)break;
+        cands.sort((a,b)=>(cnt[a.id]-cnt[b.id])||(restCount[a.id][w]-restCount[b.id][w])||(a.id<b.id?-1:1));
+        setRest(day,cands[0].id);
+        slots--;
+      }
+    }
+    let guard=0;
+    while(guard++<200){
+      const needers=active.filter(s=>restCount[s.id][w]<2);
+      if(!needers.length)break;
+      const mkPairs=(dowMax)=>{
+        const arr=[];
+        for(const s of needers){
+          for(const d of days.filter(x=>x.week===w&&x.dow<dowMax&&cell[x.iso][s.id]===null&&capUsed[x.idx]<restCap(x)&&s.prefs[x.dow]!=="X"&&!(s.exceptions||[]).some(e=>e.date===x.iso&&e.mode==="off"))){
+            arr.push({s,d,cost:capUsed[d.idx]});
+          }
+        }
+        return arr;
+      };
+      let pairs=mkPairs(5);
+      if(!pairs.length)pairs=mkPairs(7);
+      if(!pairs.length)break;
+      pairs.sort((a,b)=>(restCount[a.s.id][w]-restCount[b.s.id][w])||(a.cost-b.cost)||(a.d.idx-b.d.idx));
+      setRest(pairs[0].d,pairs[0].s.id);
+    }
+    // réparation : débloque les serveuses à moins de 2 repos en déplaçant en chaîne
+    // le repos d'une autre serveuse vers un jour encore disponible
+    for(const s of active){
+      let guard=0;
+      while(restCount[s.id][w]<2&&guard++<30){
+        const allowed=(x,st)=>st.prefs[x.dow]!=="X"&&!(st.exceptions||[]).some(e=>e.date===x.iso&&e.mode==="off");
+        const opts=days.filter(d=>d.week===w&&cell[d.iso][s.id]===null&&capUsed[d.idx]<restCap(d)&&allowed(d,s));
+        if(opts.length){setRest(opts[0],s.id);continue;}
+        let moved=false;
+        for(const d1 of days.filter(d=>d.week===w&&cell[d.iso][s.id]===null&&allowed(d,s))){
+          for(const t of active){
+            if(t.id===s.id||!cell[d1.iso][t.id]||cell[d1.iso][t.id].work)continue;
+            const d2=days.find(x=>x.week===w&&x.idx!==d1.idx&&cell[x.iso][t.id]===null&&capUsed[x.idx]<restCap(x)&&allowed(x,t));
+            if(d2){
+              unsetRest(d1,t.id);
+              setRest(d2,t.id);
+              setRest(d1,s.id);
+              moved=true;
+              break;
+            }
+          }
+          if(moved)break;
+        }
+        if(!moved)break;
+      }
+    }
+  }
+
+  // ---- 2. Services : qui ferme, horaires, repos légal ----
+  // toute cellule non assignée devient un jour travaillé
+  active.forEach(s=>days.forEach(d=>{if(cell[d.iso][s.id]===null)cell[d.iso][s.id]={work:true,start:0};}));
+  const prevEnd={}; // id -> fin absolue du service de la veille (min depuis 00:00 du jour précédent)
+  for(const d of days){
+    if(d.idx>0){
+      for(const s of active){
+        const y=cell[days[d.idx-1].iso][s.id];
+        prevEnd[s.id]=(y&&y.work)?y.start+shiftH*60:null;
+      }
+    }
+    const workers=active.filter(s=>cell[d.iso][s.id].work);
+    if(!workers.length)continue;
+    const slots=computeSlots(workers.length, openMin, span, shiftH);
+    const earliest={};
+    for(const s of workers){
+      let e=openMin;
+      if(prevEnd[s.id]!=null){
+        const e2=prevEnd[s.id]+minRest; // absolu depuis veille 00:00
+        e=Math.max(openMin, e2-1440);
+      }
+      earliest[s.id]=e;
+    }
+    // choisir le closer : éligible (earliest<=latestStart) avec le moins de fermetures cumulées
+    const eligible=workers.filter(s=>earliest[s.id]<=latestStart);
+    let closerPool=eligible.length?eligible:workers;
+    closerPool=[...closerPool].sort((a,b)=>(closures[a.id]-closures[b.id])||Math.random()-0.5);
+    const closer=closerPool[0];
+    closures[closer.id]=(closures[closer.id]||0)+1;
+    // assigner les autres créneaux (tri desc) aux autres serveuses (earliest desc)
+    const others=workers.filter(s=>s.id!==closer.id);
+    const otherSlots=slots.filter(x=>x!==latestStart);
+    others.sort((a,b)=>earliest[b.id]-earliest[a.id]);
+    otherSlots.sort((a,b)=>b-a);
+    cell[d.iso][closer.id]={work:true,start:latestStart};
+    let infeasible=false;
+    for(let i=0;i<others.length;i++){
+      if(earliest[others[i].id]>otherSlots[i]){infeasible=true;}
+      cell[d.iso][others[i].id]={work:true,start:otherSlots[i]};
+    }
+    if(infeasible){
+      // réparation : échanger le closer avec la serveuse la plus contrainte
+      const mostConstr=[...workers].sort((a,b)=>earliest[b.id]-earliest[a.id])[0];
+      const cStart=cell[d.iso][closer.id].start;
+      cell[d.iso][closer.id].start=cell[d.iso][mostConstr.id].start;
+      cell[d.iso][mostConstr.id].start=cStart;
+      closures[closer.id]--;closures[mostConstr.id]=(closures[mostConstr.id]||0)+1;
+    }
+  }
+
+  // ---- 3. Recherche locale (optimisation équité) ----
+  const sch={startISO:cfg.startDate, weeks:cfg.weeks, cell};
+  optimize(sch, cfg, staffList, 3500);
+  return sch;
+}
+
+function cloneSch(sch){
+  const cell={};
+  for(const iso in sch.cell){cell[iso]={};for(const id in sch.cell[iso])cell[iso][id]={...sch.cell[iso][id]};}
+  return {startISO:sch.startISO,weeks:sch.weeks,cell};
+}
+
+function optimize(sch, cfg, staffList, iters){
+  let best=cloneSch(sch);
+  let bestScore=scoreSchedule(best,cfg,staffList).global;
+  const active=staffList.filter(s=>s.active).map(s=>s.id);
+  const days=buildDayList(sch.startISO, sch.weeks);
+  for(let i=0;i<iters;i++){
+    const cand=cloneSch(best);
+    const r=Math.random();
+    if(r<0.55){
+      // échanger les affectations de 2 serveuses sur un même jour
+      const d=days[Math.floor(Math.random()*days.length)];
+      const a=active[Math.floor(Math.random()*active.length)];
+      let b=active[Math.floor(Math.random()*active.length)];
+      if(a===b)continue;
+      const tmp={...cand.cell[d.iso][a]};cand.cell[d.iso][a]={...cand.cell[d.iso][b]};cand.cell[d.iso][b]=tmp;
+    }else{
+      // échanger un jour travaillé contre un repos (même semaine, rôles opposés)
+      const d1=days[Math.floor(Math.random()*days.length)];
+      const sameWeek=days.filter(d=>d.week===d1.week);
+      const a=active[Math.floor(Math.random()*active.length)];
+      let b=active[Math.floor(Math.random()*active.length)];
+      if(a===b)continue;
+      const d2=sameWeek.find(d=>!cand.cell[d.iso][a].work&&cand.cell[d.iso][b].work);
+      if(!d2)continue;
+      const t1=cand.cell[d1.iso][a], t2=cand.cell[d2.iso][b];
+      if(!t1.work)continue;
+      cand.cell[d1.iso][a]={...t2};cand.cell[d2.iso][b]={...t1};
+    }
+    if(validateHard(cand,cfg,staffList).length===0){
+      const sc=scoreSchedule(cand,cfg,staffList).global;
+      if(sc>=bestScore){best=cand;bestScore=sc;}
+    }
+  }
+  sch.cell=best.cell;
+  return sch;
+}
+
+/* ---- Validation (contraintes dures) ---- */
+function validateHard(sch, cfg, staffList){
+  const alerts=[];
+  if(!sch||!sch.cell)return[{level:"error",msg:"Aucun planning généré."}];
+  const openMin=tmin(cfg.open), closeMin=tmin(cfg.close), shiftH=cfg.shiftH, minRest=cfg.minRest*60;
+  const span=((closeMin-openMin)+1440)%1440;
+  const days=buildDayList(sch.startISO, sch.weeks);
+  const active=staffList.filter(s=>s.active);
+
+  for(const d of days){
+    const shifts=[];
+    for(const s of active){
+      const c=sch.cell[d.iso][s.id];
+      if(c===null){alerts.push({level:"error",msg:`${s.name} : journée non assignée le ${d.iso}.`});}
+      else if(c.work){
+        if(c.start<openMin||c.start+shiftH*60>openMin+span){
+          alerts.push({level:"error",msg:`${s.name} : service hors amplitude le ${d.iso} (${fmtMin(c.start)} → ${fmtMin(c.start+shiftH*60)}).`});
+        }
+        shifts.push({id:s.id,start:c.start,end:c.start+shiftH*60});
+      }
+    }
+    if(shifts.length<2){
+      alerts.push({level:"error",msg:`${d.iso} : manque de personnel (${shifts.length} serveuse(s)) — l'amplitude ${cfg.open}–${cfg.close} ne peut pas être couverte.`});
+    }else if(!coversFullDay(shifts,openMin,span)){
+      alerts.push({level:"error",msg:`${d.iso} : période sans couverture entre ${cfg.open} et ${cfg.close}.`});
+    }
+  }
+  for(const s of active){
+    for(let i=1;i<days.length;i++){
+      const y=sch.cell[days[i-1].iso][s.id], t=sch.cell[days[i].iso][s.id];
+      if(y&&t&&y.work&&t.work){
+        const rest=(1440+t.start)-(y.start+shiftH*60);
+        if(rest<minRest){
+          alerts.push({level:"error",msg:`${s.name} : repos légal non respecté entre le ${days[i-1].iso} (fin ${fmtMin(y.start+shiftH*60)}) et le ${days[i].iso} (début ${fmtMin(t.start)}) — ${Math.round(rest/60)}h < ${cfg.minRest}h.`});
+        }
+      }
+    }
+    for(let w=0;w<sch.weeks;w++){
+      const rests=days.filter(d=>d.week===w&&sch.cell[d.iso][s.id]&&!sch.cell[d.iso][s.id].work).length;
+      if(rests!==2){
+        alerts.push({level:rests<2?"error":"warning",msg:`${s.name} : ${rests} jour(s) de repos en semaine ${w+1} (2 attendus).`});
+      }
+    }
+    for(const d of days){
+      const c=sch.cell[d.iso][s.id];
+      if(c&&c.work&&s.prefs[d.dow]==="X") alerts.push({level:"error",msg:`${s.name} travaille un jour interdit (${d.iso}).`});
+      if(c&&c.work&&(s.exceptions||[]).some(e=>e.date===d.iso&&e.mode==="off")) alerts.push({level:"error",msg:`${s.name} travaille un jour d'indisponibilité forcée (${d.iso}).`});
+    }
+  }
+  return alerts;
+}
+
+/* ---- Statistiques & scores ---- */
+function computeStats(sch, cfg, staffList){
+  const stats={};
+  const openMin=tmin(cfg.open), closeMin=tmin(cfg.close), shiftH=cfg.shiftH;
+  const span=((closeMin-openMin)+1440)%1440;
+  const latestStart=openMin+span-shiftH*60;
+  const days=buildDayList(sch.startISO, sch.weeks);
+  for(const s of staffList.filter(x=>x.active)){
+    let hours=0,closures=0,weekend=0,restSat=0,restSun=0;
+    for(const d of days){
+      const c=sch.cell[d.iso][s.id];
+      if(!c)continue;
+      if(c.work){hours+=shiftH;if(c.start===latestStart)closures++;if(d.dow===5||d.dow===6)weekend++;}
+      else{if(d.dow===5)restSat++;if(d.dow===6)restSun++;}
+    }
+    stats[s.id]={name:s.name,hours,closures,weekend,restSat,restSun};
+  }
+  return stats;
+}
+
+function equityPct(values){
+  const vals=Object.values(values);
+  if(vals.length<2)return 100;
+  const mean=vals.reduce((a,b)=>a+b,0)/vals.length;
+  if(mean===0)return 100;
+  const spread=Math.max(...vals)-Math.min(...vals);
+  return Math.max(0,Math.round(100*(1-spread/(2*mean))));
+}
+
+function prefSatisfaction(sch, cfg, staffList){
+  let got=0, tot=0;
+  const days=buildDayList(sch.startISO, sch.weeks);
+  for(const s of staffList.filter(x=>x.active)){
+    for(let dow=0;dow<7;dow++){
+      const p=s.prefs[dow];
+      if(p!=="F"&&p!=="M"&&p!=="W")continue;
+      const w=p==="F"?1.0:p==="M"?0.6:0.3;
+      const weeks=days.filter(d=>d.dow===dow).length;
+      const rests=days.filter(d=>d.dow===dow&&sch.cell[d.iso][s.id]&&!sch.cell[d.iso][s.id].work).length;
+      tot+=w;
+      got+=w*Math.min(1,rests/Math.max(1,weeks));
+    }
+  }
+  return tot===0?100:Math.round(100*got/tot);
+}
+
+function scoreSchedule(sch, cfg, staffList){
+  const st=computeStats(sch,cfg,staffList);
+  const eqH=equityPct(Object.fromEntries(Object.entries(st).map(([k,v])=>[k,v.hours])));
+  const eqC=equityPct(Object.fromEntries(Object.entries(st).map(([k,v])=>[k,v.closures])));
+  const eqW=equityPct(Object.fromEntries(Object.entries(st).map(([k,v])=>[k,v.weekend])));
+  const eqP=prefSatisfaction(sch,cfg,staffList);
+  const global=Math.round(0.4*eqH+0.3*eqC+0.2*eqP+0.1*eqW);
+  return {eqH,eqC,eqW,eqP,global,stats:st};
+}
+
+if(typeof module!=="undefined"&&module.exports){
+  module.exports={DAY_NAMES,generateSchedule,validateHard,computeStats,scoreSchedule,computeSlots,
+    coversFullDay,computeTargets,buildDayList,fmtMin,tmin,addDaysISO,dowMon,nextMondayISO,defaultStaff,equityPct};
+}
+</script>
+
+<script>
+"use strict";
+/* ============================================================
+   Interface (navigateur uniquement)
+   ============================================================ */
+const $=(id)=>document.getElementById(id);
+const LS_KEY="planningServeuses.v1";
+let cfg={startDate:nextMondayISO(new Date().toISOString().slice(0,10)),weeks:4,open:"10:00",close:"02:00",shiftH:8,minRest:10};
+let staff=defaultStaff();
+let schedule=null;
+let history=[];
+let dragSrc=null;
+let modalCtx=null;
+
+function saveState(){
+  try{localStorage.setItem(LS_KEY,JSON.stringify({cfg,staff,schedule,history}));}catch(e){}
+}
+function loadState(){
+  try{
+    const raw=localStorage.getItem(LS_KEY);
+    if(!raw)return;
+    const d=JSON.parse(raw);
+    if(d.cfg)cfg={...cfg,...d.cfg};
+    if(Array.isArray(d.staff)&&d.staff.length)staff=d.staff;
+    if(d.schedule)schedule=d.schedule;
+    if(Array.isArray(d.history))history=d.history;
+  }catch(e){}
+}
+function toast(msg,err){
+  const t=$("toast");t.textContent=msg;t.className=err?"show err":"show";
+  clearTimeout(t._h);t._h=setTimeout(()=>t.className="",3200);
+}
+
+/* ---------- Onglets ---------- */
+document.querySelectorAll("#tabs button").forEach(b=>{
+  b.addEventListener("click",()=>{
+    document.querySelectorAll("#tabs button").forEach(x=>x.classList.remove("active"));
+    document.querySelectorAll("section.tab").forEach(x=>x.classList.remove("active"));
+    b.classList.add("active");
+    $("tab-"+b.dataset.tab).classList.add("active");
+  });
+});
+
+/* ---------- Paramètres ---------- */
+function loadCfgForm(){
+  $("startDate").value=cfg.startDate;
+  $("openTime").value=cfg.open;
+  $("closeTime").value=cfg.close;
+  $("shiftH").value=cfg.shiftH;
+  $("minRest").value=cfg.minRest;
+}
+["startDate","openTime","closeTime","shiftH","minRest"].forEach(id=>{
+  $(id).addEventListener("change",()=>{
+    cfg.startDate=$("startDate").value||cfg.startDate;
+    cfg.open=$("openTime").value||"10:00";
+    cfg.close=$("closeTime").value||"02:00";
+    cfg.shiftH=Math.max(4,Math.min(12,Number($("shiftH").value)||8));
+    cfg.minRest=Math.max(8,Math.min(16,Number($("minRest").value)||10));
+    saveState();refreshAll();
+  });
+});
+
+/* ---------- Équipe ---------- */
+const PREF_OPTS=[["-","—"],["F","Repos fort"],["M","Repos moyen"],["W","Repos faible"],["X","Interdit"]];
+function renderStaff(){
+  $("staffCount").textContent=`(${staff.filter(s=>s.active).length} active(s) / ${staff.length})`;
+  const tb=$("staffBody");tb.innerHTML="";
+  staff.forEach((s,i)=>{
+    const tr=document.createElement("tr");tr.className="staff-row";
+    let dayCells="";
+    for(let dow=0;dow<7;dow++){
+      dayCells+=`<td><select data-i="${i}" data-dow="${dow}" class="prefSel">`+
+        PREF_OPTS.map(([v,l])=>`<option value="${v}" ${s.prefs[dow]===v?"selected":""}>${DAY_NAMES[dow]} · ${l}</option>`).join("")+
+        `</select></td>`;
+    }
+    const excep=(s.exceptions||[]).map((e,j)=>
+      `<span class="tag">${e.date} · ${e.mode==="off"?"Repos forcé":"Dispo"}<button data-ei="${i}" data-ej="${j}" class="delExcep">✕</button></span>`).join("");
+    tr.innerHTML=`
+      <td><input type="checkbox" data-act="${i}" ${s.active?"checked":""}></td>
+      <td><input type="text" data-name="${i}" value="${s.name.replace(/"/g,"&quot;")}"></td>
+      <td><input type="color" data-color="${i}" value="${s.color}"></td>
+      ${dayCells}
+      <td>
+        <div style="display:flex;gap:4px">
+          <input type="date" data-exdate="${i}" style="min-width:130px">
+          <select data-exmode="${i}" style="width:110px"><option value="off">Repos forcé</option><option value="avail">Disponible</option></select>
+          <button class="btn small secondary" data-addex="${i}">+</button>
+        </div>
+        <div class="excep-list">${excep||'<span style="color:var(--muted)">aucune</span>'}</div>
+      </td>
+      <td><button class="btn small danger" data-del="${i}">✕</button></td>`;
+    tb.appendChild(tr);
+  });
+  tb.querySelectorAll(".prefSel").forEach(sel=>sel.addEventListener("change",()=>{staff[+sel.dataset.i].prefs[+sel.dataset.dow]=sel.value;saveState();refreshAll();}));
+  tb.querySelectorAll("[data-name]").forEach(inp=>inp.addEventListener("change",()=>{staff[+inp.dataset.name].name=inp.value||"Serveuse";saveState();refreshAll();}));
+  tb.querySelectorAll("[data-color]").forEach(inp=>inp.addEventListener("change",()=>{staff[+inp.dataset.color].color=inp.value;saveState();refreshAll();}));
+  tb.querySelectorAll("[data-act]").forEach(inp=>inp.addEventListener("change",()=>{staff[+inp.dataset.act].active=inp.checked;saveState();refreshAll();}));
+  tb.querySelectorAll("[data-addex]").forEach(btn=>btn.addEventListener("click",()=>{
+    const i=+btn.dataset.addex;
+    const di=tb.querySelector(`[data-exdate="${i}"]`), mi=tb.querySelector(`[data-exmode="${i}"]`);
+    if(!di.value){toast("Choisissez une date.",true);return;}
+    staff[i].exceptions=staff[i].exceptions||[];
+    staff[i].exceptions.push({date:di.value,mode:mi.value});
+    saveState();renderStaff();refreshAll();
+  }));
+  tb.querySelectorAll(".delExcep").forEach(btn=>btn.addEventListener("click",()=>{
+    staff[+btn.dataset.ei].exceptions.splice(+btn.dataset.ej,1);saveState();renderStaff();refreshAll();
+  }));
+  tb.querySelectorAll("[data-del]").forEach(btn=>btn.addEventListener("click",()=>{
+    if(staff.length<=2){toast("Minimum 2 serveuses.",true);return;}
+    staff.splice(+btn.dataset.del,1);saveState();renderStaff();refreshAll();
+  }));
+}
+$("btnAddStaff").addEventListener("click",()=>{
+  if(staff.length>=8){toast("8 serveuses maximum.",true);return;}
+  const palette=["#0ea5e9","#14b8a6","#f97316","#a855f7","#84cc16","#e11d48","#6366f1","#d946ef"];
+  staff.push({id:"s"+Date.now()+Math.floor(Math.random()*99),name:"Serveuse "+(staff.length+1),color:palette[staff.length%palette.length],active:true,
+    prefs:{0:"-",1:"-",2:"-",3:"-",4:"-",5:"-",6:"-"},exceptions:[]});
+  saveState();renderStaff();
+});
+
+/* ---------- Génération ---------- */
+$("btnGenerate").addEventListener("click",()=>{
+  const res=generateSchedule(cfg,staff,previousStats());
+  if(res.error){toast(res.error,true);return;}
+  schedule=res;
+  const sc=scoreSchedule(schedule,cfg,staff);
+  history.unshift({date:new Date().toLocaleString("fr-FR"),startISO:schedule.startISO,score:sc.global,schedule:JSON.parse(JSON.stringify(schedule))});
+  history=history.slice(0,15);
+  saveState();refreshAll();
+  toast(`Planning généré — score global ${sc.global} %`);
+});
+function previousStats(){
+  const last=history[0];
+  if(!last)return null;
+  const st=computeStats(last.schedule,cfg,staff);
+  return {closures:Object.fromEntries(Object.entries(st).map(([k,v])=>[k,v.closures]))};
+}
+
+/* ---------- Rendu planning ---------- */
+function shiftClass(start){
+  const open=tmin(cfg.open);
+  const span=((tmin(cfg.close)-open)+1440)%1440;
+  if(start===open+span-cfg.shiftH*60)return"fermeture";
+  if(start<open+180)return"matin";
+  return"aprem";
+}
+function renderPlanning(){
+  const wrap=$("planningWrap");
+  if(!schedule){wrap.innerHTML='<p class="hint">Aucun planning. Cliquez sur « ⚡ Générer le planning » dans l\'onglet Paramètres.</p>';return;}
+  const days=buildDayList(schedule.startISO,schedule.weeks);
+  const active=staff.filter(s=>s.active);
+  let html='<table class="planning"><thead><tr><th style="text-align:left">Nom</th>';
+  days.forEach(d=>{
+    html+=`<th class="date-h">${DAY_NAMES[d.dow]}<br>${d.iso.slice(8)}/${d.iso.slice(5,7)}${d.dow===0?`<br><span style="color:var(--accent)">S${d.week+1}</span>`:""}</th>`;
+  });
+  html+="</tr></thead><tbody>";
+  for(const s of active){
+    html+=`<tr><td class="name"><span class="dot" style="background:${s.color}"></span>${s.name}</td>`;
+    for(const d of days){
+      const c=schedule.cell[d.iso][s.id]||{work:false,start:0};
+      if(!c.work){
+        html+=`<td><div class="cell repos" draggable="true" data-date="${d.iso}" data-id="${s.id}">Repos</div></td>`;
+      }else{
+        const cls=shiftClass(c.start);
+        const label=`${fmtMin(c.start)}-${fmtMin(c.start+cfg.shiftH*60)}`;
+        html+=`<td><div class="cell work ${cls}" draggable="true" data-date="${d.iso}" data-id="${s.id}">${label}</div></td>`;
+      }
+    }
+    html+="</tr>";
+  }
+  html+="</tbody></table>";
+  wrap.innerHTML=html;
+  wrap.querySelectorAll(".cell").forEach(el=>{
+    el.addEventListener("dragstart",e=>{dragSrc={date:el.dataset.date,id:el.dataset.id};e.dataTransfer.setData("text/plain","x");});
+    el.addEventListener("dragover",e=>{e.preventDefault();el.classList.add("drag-over");});
+    el.addEventListener("dragleave",()=>el.classList.remove("drag-over"));
+    el.addEventListener("drop",e=>{e.preventDefault();el.classList.remove("drag-over");handleDrop(el.dataset.date,el.dataset.id);});
+    el.addEventListener("click",()=>openCellModal(el.dataset.date,el.dataset.id));
+  });
+}
+function handleDrop(date,id){
+  if(!dragSrc||!schedule)return;
+  const {date:d2,id:id2}=dragSrc;dragSrc=null;
+  if(date===d2&&id===id2)return;
+  const backup=JSON.parse(JSON.stringify(schedule.cell));
+  const tmp={...schedule.cell[date][id]};
+  schedule.cell[date][id]={...schedule.cell[d2][id2]};
+  schedule.cell[d2][id2]=tmp;
+  if(validateHard(schedule,cfg,staff).some(a=>a.level==="error")){
+    schedule.cell=backup;
+    toast("Échange impossible : contrainte obligatoire violée (couverture ou repos légal).",true);
+  }else{
+    toast("Échange appliqué, règles revérifiées ✓");
+  }
+  saveState();refreshAll();
+}
+
+/* ---------- Modale d'édition ---------- */
+function openCellModal(date,id){
+  if(!schedule)return;
+  modalCtx={date,id};
+  const s=staff.find(x=>x.id===id), c=schedule.cell[date][id]||{work:false,start:0};
+  const open=tmin(cfg.open), span=((tmin(cfg.close)-open)+1440)%1440, latest=open+span-cfg.shiftH*60;
+  let startOpts="";
+  for(let m=open;m<=latest;m+=30){
+    startOpts+=`<option value="${m}" ${c.work&&c.start===m?"selected":""}>${fmtMin(m)} → ${fmtMin(m+cfg.shiftH*60)}</option>`;
+  }
+  $("modalTitle").textContent=`${s.name} — ${date}`;
+  $("modalBody").innerHTML=`
+    <label>Statut du jour</label>
+    <select id="mStatus"><option value="work" ${c.work?"selected":""}>Travail</option><option value="rest" ${!c.work?"selected":""}>Repos</option></select>
+    <div id="mStartWrap" style="margin-top:12px"><label>Horaire du service</label><select id="mStart">${startOpts}</select></div>
+    <p class="hint">À l'application, toutes les règles (couverture, repos légal, 2 repos/semaine) sont revérifiées.</p>`;
+  $("mStatus").addEventListener("change",()=>{$("mStartWrap").style.display=$("mStatus").value==="work"?"":"none";});
+  $("modalBack").classList.add("open");
+}
+$("modalCancel").addEventListener("click",()=>$("modalBack").classList.remove("open"));
+$("modalSave").addEventListener("click",()=>{
+  if(!modalCtx||!schedule)return;
+  const {date,id}=modalCtx;
+  const backup=JSON.parse(JSON.stringify(schedule.cell));
+  if($("mStatus").value==="work"){
+    schedule.cell[date][id]={work:true,start:Number($("mStart").value)};
+  }else{
+    schedule.cell[date][id]={work:false,start:0};
+  }
+  const errs=validateHard(schedule,cfg,staff).filter(a=>a.level==="error");
+  if(errs.length){
+    schedule.cell=backup;
+    toast("Modification refusée : "+errs[0].msg,true);
+  }else{
+    toast("Modification enregistrée ✓");
+  }
+  $("modalBack").classList.remove("open");
+  saveState();refreshAll();
+});
+
+/* ---------- Scores, équité, alertes ---------- */
+function barColor(v){return v>=90?"var(--accent-2)":v>=75?"var(--warn)":"var(--bad)";}
+function renderScores(){
+  const box=$("scoreCards");
+  if(!schedule){box.innerHTML="";$("globalScoreBadge").textContent="Score global : —";return;}
+  const sc=scoreSchedule(schedule,cfg,staff);
+  $("globalScoreBadge").textContent=`Score global : ${sc.global} %`;
+  const items=[
+    ["Équité horaires",sc.eqH,40],["Équité fermetures",sc.eqC,30],
+    ["Respect préférences",sc.eqP,20],["Équité week-ends",sc.eqW,10]
+  ];
+  box.innerHTML=items.map(([t,v])=>`
+    <div class="score-card"><div class="t">${t}</div><div class="v" style="color:${barColor(v)}">${v} %</div>
+    <div class="bar"><i style="width:${v}%;background:${barColor(v)}"></i></div></div>`).join("")+
+    `<div class="score-card main"><div class="t">Score global</div><div class="v">${sc.global} %</div>
+     <div class="bar"><i style="width:${sc.global}%;background:#fff"></i></div></div>`;
+}
+function renderEquity(){
+  const wrap=$("equityWrap");
+  if(!schedule){wrap.innerHTML='<p class="hint">Aucun planning.</p>';return;}
+  const st=computeStats(schedule,cfg,staff);
+  let html='<table><thead><tr><th style="text-align:left">Serveuse</th><th>Total heures</th><th>Fermetures (fin '+cfg.close+')</th><th>Week-ends travaillés (jours)</th><th>Repos samedi</th><th>Repos dimanche</th></tr></thead><tbody>';
+  for(const id in st){
+    const v=st[id];
+    html+=`<tr><td style="text-align:left;font-weight:600"><span class="dot" style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:${(staff.find(s=>s.id===id)||{}).color||"#ccc"}"></span>${v.name}</td>
+      <td>${v.hours} h</td><td>${v.closures}</td><td>${v.weekend}</td><td>${v.restSat}</td><td>${v.restSun}</td></tr>`;
+  }
+  html+="</tbody></table>";
+  wrap.innerHTML=html;
+}
+function renderAlerts(){
+  const wrap=$("alertsWrap");
+  if(!schedule){wrap.innerHTML='<div class="alert info">Générez un planning pour voir les contrôles.</div>';return;}
+  const hard=validateHard(schedule,cfg,staff);
+  const sc=scoreSchedule(schedule,cfg,staff);
+  const soft=[];
+  if(sc.eqH<80)soft.push({level:"warning",msg:`Déséquilibre important sur les heures (équité ${sc.eqH} %).`});
+  if(sc.eqC<80)soft.push({level:"warning",msg:`Déséquilibre important sur les fermetures (équité ${sc.eqC} %).`});
+  if(sc.eqP<80)soft.push({level:"info",msg:`Préférences de repos partiellement satisfaites (${sc.eqP} %) — capacités hebdomadaires limitées.`});
+  if(sc.eqW<80)soft.push({level:"warning",msg:`Déséquilibre sur les week-ends travaillés (${sc.eqW} %).`});
+  const all=[...hard,...soft];
+  if(!all.length){wrap.innerHTML='<div class="alert ok">✓ Aucun conflit : couverture complète, repos légal respecté, équilibre correct.</div>';return;}
+  wrap.innerHTML=all.map(a=>`<div class="alert ${a.level}">${a.level==="error"?"⛔":a.level==="warning"?"⚠️":"ℹ️"} ${a.msg}</div>`).join("");
+}
+
+/* ---------- Historique ---------- */
+function renderHistory(){
+  const wrap=$("historyWrap");
+  if(!history.length){wrap.innerHTML='<p class="hint">Aucun planning archivé.</p>';return;}
+  wrap.innerHTML=history.map((h,i)=>`
+    <div class="history-item">
+      <b>${h.date}</b> · cycle à partir du ${h.startISO}
+      <span class="hs">Score ${h.score} %</span>
+      <button class="btn small secondary" data-load="${i}">Charger</button>
+      <button class="btn small danger" data-hdel="${i}">✕</button>
+    </div>`).join("");
+  wrap.querySelectorAll("[data-load]").forEach(b=>b.addEventListener("click",()=>{
+    schedule=JSON.parse(JSON.stringify(history[+b.dataset.load].schedule));
+    cfg.startDate=schedule.startISO;loadCfgForm();
+    saveState();refreshAll();toast("Planning rechargé depuis l'historique.");
+  }));
+  wrap.querySelectorAll("[data-hdel]").forEach(b=>b.addEventListener("click",()=>{
+    history.splice(+b.dataset.hdel,1);saveState();renderHistory();
+  }));
+}
+
+/* ---------- Exports ---------- */
+function download(name,content,mime){
+  const blob=new Blob([content],{type:mime});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download=name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+function exportRows(){
+  const days=buildDayList(schedule.startISO,schedule.weeks);
+  const rows=[];
+  for(const s of staff.filter(x=>x.active)){
+    rows.push([s.name,...days.map(d=>{
+      const c=schedule.cell[d.iso][s.id];
+      return c.work?`${fmtMin(c.start)}-${fmtMin(c.start+cfg.shiftH*60)}`:"Repos";
+    })]);
+  }
+  return {days,rows};
+}
+$("btnExportCsv").addEventListener("click",()=>{
+  if(!schedule){toast("Générez d'abord un planning.",true);return;}
+  const {days,rows}=exportRows();
+  let csv="\ufeffServeuse;"+days.map(d=>d.iso).join(";")+"\n";
+  rows.forEach(r=>csv+=r.join(";")+"\n");
+  download("planning_4_semaines.csv",csv,"text/csv;charset=utf-8");
+});
+$("btnExportXls").addEventListener("click",()=>{
+  if(!schedule){toast("Générez d'abord un planning.",true);return;}
+  const {days,rows}=exportRows();
+  let html='<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"></head><body><table border="1"><tr><th>Serveuse</th>'+days.map(d=>`<th>${d.iso}</th>`).join("")+"</tr>";
+  rows.forEach(r=>html+="<tr>"+r.map((c,i)=>i===0?`<td>${c}</td>`:`<td>${c}</td>`).join("")+"</tr>");
+  html+="</table></body></html>";
+  download("planning_4_semaines.xls",html,"application/vnd.ms-excel");
+});
+$("btnExportPdf").addEventListener("click",()=>{
+  if(!schedule){toast("Générez d'abord un planning.",true);return;}
+  window.print();
+});
+
+/* ---------- Init ---------- */
+function refreshAll(){
+  renderStaff();
+  renderPlanning();
+  renderScores();
+  renderEquity();
+  renderAlerts();
+  renderHistory();
+  saveState();
+}
+loadState();
+loadCfgForm();
+refreshAll();
+</script>
+</body>
+</html>
